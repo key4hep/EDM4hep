@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Tests for the extra code that is injected via the ExtraCode YAML directives"""
 
+import pytest
+
 import edm4hep
 
 
@@ -53,3 +55,25 @@ def test_sim_calorimeter_hit_add_mc_particle_contribution():
     assert hit.getEnergy() == 7.0
     assert hit.getContributions().size() == 3
     assert [c.getEnergy() for c in hit.getContributions()] == [1.0, 2.0, 4.0]
+
+
+def test_cov_matrix_sequence():
+    """The covariance matrices can be used like python sequences and indexing
+    them out of range raises an IndexError instead of reading out of bounds"""
+    covMatrix = edm4hep.CovMatrix3f(1, 2, 3, 4, 5, 6)
+    assert len(covMatrix) == 6
+    assert list(covMatrix) == [1, 2, 3, 4, 5, 6]
+    assert covMatrix[-1] == 6
+
+    covMatrix[2] = 42
+    assert list(covMatrix) == [1, 2, 42, 4, 5, 6]
+
+    for index in (6, -7):
+        with pytest.raises(IndexError):
+            covMatrix[index]
+        with pytest.raises(IndexError):
+            covMatrix[index] = 1
+
+    assert len(edm4hep.CovMatrix2f()) == 3
+    assert len(edm4hep.CovMatrix4f()) == 10
+    assert len(edm4hep.CovMatrix6f()) == 21
