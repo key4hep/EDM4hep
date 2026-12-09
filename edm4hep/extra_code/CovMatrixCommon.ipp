@@ -23,22 +23,22 @@ constexpr float operator[](unsigned i) const { return values[i]; }
 constexpr float& operator[](unsigned i) { return values[i]; }
 
 /// Get the begin iterator to the underlying storage
-constexpr auto begin() const { return values.begin(); }
-
-/// Get the begin iterator to the underlying storage
-constexpr auto begin() { return values.begin(); }
-
-/// Get the end iterator to the underlying storage
-constexpr auto end() const { return values.end(); }
+template <typename Self>
+constexpr auto begin(this Self&& self) {
+  return self.values.begin();
+}
 
 /// Get the end iterator to the underlying storage
-constexpr auto end() { return values.end(); }
+template <typename Self>
+constexpr auto end(this Self&& self) {
+  return self.values.end();
+}
 
 /// Get a pointer to the underlying storage data
-auto* data() { return values.data(); }
-
-/// Get a pointer to the underlying storage data
-const auto* data() const { return values.data(); }
+template <typename Self>
+constexpr auto* data(this Self&& self) {
+  return self.values.data();
+}
 
 /// Get the value of the covariance matrix for the passed dimensions
 ///
