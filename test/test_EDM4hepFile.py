@@ -103,9 +103,7 @@ def track(event):
 def check_cov_matrix(cov_matrix, n_dim):
     """Check the contents of the passed covariance matrix"""
     counter = count(COUNT_START)
-    # for val in cov_matrix: # Doesn't work as expected with root
-    for i in range(n_dim * (n_dim + 1) // 2):
-        assert cov_matrix[i] == next(counter)
+    assert list(cov_matrix) == [next(counter) for _ in range(n_dim * (n_dim + 1) // 2)]
 
 
 def test_basic_file_contents(reader, events, expected_edm4hep_version, expected_podio_version):
