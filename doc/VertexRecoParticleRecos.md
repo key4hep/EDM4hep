@@ -147,7 +147,7 @@ edm4hep::ReconstructedParticleCollection createVertexRecos(const edm4hep::Vertex
 
     auto fourMom = sumFourMomenta(vtx.getParticles());
     reco.setMass(fourMom.M());
-    reco.setMomentum({static_cast<float>(fourMom.X()), static_cast<float>(fourMom.Y()), static_cast<float>(fourMom.Z())});
+    reco.setMomentum(edm4hep::Vector3f(fourMom.X(), fourMom.Y(), fourMom.Z()));
   }
 
   return recos;
