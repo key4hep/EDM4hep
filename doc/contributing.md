@@ -8,38 +8,37 @@ Please read these guidelines if you want to contribute to the EDM4hep project.
 For EDM4hep we would like to follow a so called "No Switch Yard" (NoSY) workflow.
 
 In essence this means that you develop your (small) new feature in a dedicated
-*feature branch* that is kept up to date with the master branch until you create
-a PR, as we only allow *rebase merges* for PRs.
+*feature branch* that is kept up to date with the main branch until you create a PR.
 
 
 ### Example workflow
 
 - checkout a copy of EDM4hep from the origin at Key4HEP:
 
-	 git clone https://github.com/key4hep/EDM4HEP.git
-	 cd EDM4HEP
+	 git clone https://github.com/key4hep/EDM4hep.git
+	 cd EDM4hep
 
 - create a fork of the repository on the Github web page
   - if you have not yet done so earlier
 
 - add your fork as remote downstream using your Github username
 
-      git remote add downstream  https://<yourUserName>@github.com/<yourUserName>/EDM4HEP.git
+      git remote add downstream  https://<yourUserName>@github.com/<yourUserName>/EDM4hep.git
 
 - create a new feature branch; choose a meaningful name
 
       git checkout -b <myNewBranch>
 
-- make the changes to existing files (or add new ones) and frequently keep up to date with the master:
+- make the changes to existing files (or add new ones) and frequently keep up to date with main:
 
-      git fetch origin; git rebase origin/master
+      git fetch origin; git rebase origin/main
 
 
 - after having committed everything to your new branch, push it to your fork of EDM4hep:
 
       git push downstream <myNewBranch>
 
-- reload your own Github website (https://github.com/<yourUserName>/EDM4HEP)
+- reload your own Github website (https://github.com/<yourUserName>/EDM4hep)
   - you should see your commit
   - now you can create a pull request on the web site
 

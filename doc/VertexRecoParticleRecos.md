@@ -1,10 +1,12 @@
 # The relations and links between `Vertex` and `ReconstructedParticle`
 
-The `Vertex` and the `ReconstructedParticle` have relations that can in
-principle form a loop:
-- The `Vertex` has a `OneToManyRelation` to `particles`
-- The `ReconstructedParticle` has a `OneToOneRelation` to a `startVertex`
-- The `RecoParticleVertexLink` is a link that links both
+The `Vertex` and the `ReconstructedParticle` are connected in several ways:
+- The `Vertex` has a `OneToManyRelation` to `particles`, the decay particles
+  emerging from this vertex
+- The `ReconstructedParticle` has a `OneToOneRelation` to a `decayVertex`, the
+  vertex at which a (composite) particle decayed
+- The `VertexRecoParticleLink` is a link that links both and can be used for
+  the navigation that is not possible via the relations above
 
 Since this has the potential for some confusion this document gives a brief
 overview of the main design principles for EDM4hep and also shows the intended
@@ -23,20 +25,27 @@ should follow these main guidelines
   Hence, a `Vertex` can always be queried for those
 - a `ReconstructedParticle` that decayed at a given `Vertex` should point to
   this `Vertex` via the `decayVertex`. It is then always possible to get the
-  decay produces via `getDecayVertex().getParticles()`.
+  decay products via `getDecayVertex().getParticles()`.
 - in order to allow navigation from a decay particle to the vertex it originated
-  from a `RecoParticleVertexLink` should be created. If no such
+  from a `VertexRecoParticleLink` should be created. If no such
   navigation is necessary, creating these links can also be omitted.
 - in order to allow for an easy navigation from the `Vertex` to the high level
-  `ReconstructedParticle` a `RecoParticleVertexLink` should be created if
+  `ReconstructedParticle` a `VertexRecoParticleLink` should be created if
   necessary.
 
-## Using `Vertex` and (high level) `ReconstructeParticle` objects
+Note that the same link type is used for two different purposes in the two
+last points (linking a `Vertex` to its decay particles, and linking a `Vertex`
+to the high level `ReconstructedParticle` that decayed there). These links
+should be stored in **separate collections**, since otherwise it is not
+possible to tell them apart.
+
+## Using `Vertex` and (high level) `ReconstructedParticle` objects
 
 The following examples show a few use cases and how to achieve them. We assume
 that the following variables are defined externally somehow
-- `particle` is a `edm4hep::ReconstructeParticle`. This denotes a decaying particle
-- `startVtxAssocs` is a `edm4hep::RecoParticleVertexLinkCollection`
+- `particle` is a `edm4hep::ReconstructedParticle`. This denotes a decaying particle
+- `startVtxLinks` is a `edm4hep::VertexRecoParticleLinkCollection` linking
+  each `Vertex` to its decay particles
 - `reco` is a `edm4hep::ReconstructedParticle`. This denotes a decay particle,
   i.e. it was used as an input to vertexing.
 
@@ -47,7 +56,7 @@ about the differences between LCIO and EDM4hep can be found.
 ### Getting all decay particles from a `ReconstructedParticle`
 
 ```cpp
-const auto vtx = particle.getDecayVertex()
+const auto vtx = particle.getDecayVertex();
 const auto decayParticles = vtx.getParticles();
 ```
 
@@ -57,13 +66,25 @@ This is a small helper function that encapsulates the main functionality
 
 ```cpp
 std::optional<edm4hep::Vertex> getStartVertex(edm4hep::ReconstructedParticle p,
-                                              const edm4hep::RecoParticleVertexLinkCollection& links) {
+                                              const edm4hep::VertexRecoParticleLinkCollection& links) {
   for (const auto link : links) {
-    if (assoc.get<edm4hep::ReconstructedParticle>() == p) {
+    if (link.get<edm4hep::ReconstructedParticle>() == p) {
       return link.get<edm4hep::Vertex>();
     }
   }
   return std::nullopt;
+}
+```
+
+Alternatively, the `podio::LinkNavigator` can be used for the lookup
+
+```cpp
+#include <podio/LinkNavigator.h>
+
+const auto linkNavigator = podio::LinkNavigator(startVtxLinks);
+const auto startVertices = linkNavigator.getLinked(reco);
+if (!startVertices.empty()) {
+  const auto vtx = startVertices[0].o;
 }
 ```
 
@@ -76,7 +97,7 @@ following outputs
 - a `ReconstructedParticle` collection, that represent the particles that
   decayed at these vertices. Each of them will have exactly one `decayVertex`
   attached to them.
-- a `RecoParticleVertexLink` collection that links each of the input
+- a `VertexRecoParticleLink` collection that links each of the input
   `ReconstructedParticle`s back to the `Vertex` from which they emerged.
 
 All of the steps will use function stubs wherever necessary and will mainly
@@ -90,14 +111,13 @@ the `magicVertexing` function; mainly to make this part very explicit.
 
 ```cpp
 // This is a possible signature that works in the example below
-std::vector<std::pair<edm4hep::Vertex, std::vector<edm4hep::ReconstructedParticle>>
+std::vector<std::pair<edm4hep::MutableVertex, std::vector<edm4hep::ReconstructedParticle>>>
 magicVertexing(const edm4hep::ReconstructedParticleCollection&);
 
 edm4hep::VertexCollection createVertices(const edm4hep::ReconstructedParticleCollection& particles) {
   auto vertices = edm4hep::VertexCollection{};
 
-  // magicVertexing returns
-  for (const auto& [vtx, decayParticles] : magicVertexing(particles)) {
+  for (auto& [vtx, decayParticles] : magicVertexing(particles)) {
     for (const auto p : decayParticles) {
       vtx.addToParticles(p);
     }
@@ -110,13 +130,13 @@ edm4hep::VertexCollection createVertices(const edm4hep::ReconstructedParticleCol
 
 ### Creating high level reconstruction particles
 
-This is the most simplest implementation possible. It simply sums up all four
+This is the simplest implementation possible. It simply sums up all four
 vectors of the decay particles and sets that into the newly created particles.
 Again, this is mainly done for illustration purposes, as the important part is
 the relation setting.
 
 ```cpp
-// This is a possible signature for that works in the example below
+// This is a possible signature that works in the example below
 edm4hep::LorentzVectorM sumFourMomenta(const podio::RelationRange<edm4hep::ReconstructedParticle>&);
 
 edm4hep::ReconstructedParticleCollection createVertexRecos(const edm4hep::VertexCollection& vertices) {
@@ -127,7 +147,7 @@ edm4hep::ReconstructedParticleCollection createVertexRecos(const edm4hep::Vertex
 
     auto fourMom = sumFourMomenta(vtx.getParticles());
     reco.setMass(fourMom.M());
-    reco.setMomentum(fourMom.X(), fourMom.Y(), fourMom.Z());
+    reco.setMomentum({static_cast<float>(fourMom.X()), static_cast<float>(fourMom.Y()), static_cast<float>(fourMom.Z())});
   }
 
   return recos;
@@ -144,9 +164,9 @@ edm4hep::VertexRecoParticleLinkCollection
 createVtxParticleLinks(const edm4hep::ReconstructedParticleCollection& particles) {
   auto vtxPartLinks = edm4hep::VertexRecoParticleLinkCollection{};
   for (const auto p : particles) {
-    auto assoc = vtxPartLinks.create();
-    assoc.set(p);
-    assoc.set(p.getDecayVertex());
+    auto link = vtxPartLinks.create();
+    link.set(p);
+    link.set(p.getDecayVertex());
   }
 
   return vtxPartLinks;
@@ -164,9 +184,7 @@ createStartVtxLinks(const edm4hep::VertexCollection& vertices) {
   auto startVtxLinks = edm4hep::VertexRecoParticleLinkCollection{};
   for (const auto vtx : vertices) {
     for (const auto particle : vtx.getParticles()) {
-      auto assoc = startVtxLinks.create();
-      assoc.setVertex(vtx);
-      assoc.setRec(particle);
+      startVtxLinks.create(vtx, particle);
     }
   }
   return startVtxLinks;
@@ -180,14 +198,14 @@ createStartVtxLinks(const edm4hep::VertexCollection& vertices) {
 In LCIO the `Vertex` and `ReconstructedParticle` have similar but slightly
 different relations (we will express them in podio/EDM4hep terminology here):
 - a `Vertex` has a `OneToOneRelation` to an `associatedParticle`
-- a `ReconstructeParticle` has a `OneToOneRelation` to a `startVertex`
+- a `ReconstructedParticle` has a `OneToOneRelation` to a `startVertex`
 - there is a similar link (`LCRelation`) between `Vertex` and
   `ReconstructedParticle` as in EDM4hep
 
 The intended way to fill these in LCIO is
 - a `Vertex` points back to the particle that decayed via the
   `associatedParticle`
-- the `associateParticle` has the decay products in its `particles` relation
+- the `associatedParticle` has the decay products in its `particles` relation
 - each of the decay particles points back to the `Vertex` via the `startVertex`
   relation.
 
@@ -229,7 +247,7 @@ const auto& dps = vtx->getAssociatedParticle()->getParticles();
 const auto dps = vtx.getParticles();
 ```
 
-`dps` will be a `podio::RelationRange<edm4hep::ReconstructeParticle>`.
+`dps` will be a `podio::RelationRange<edm4hep::ReconstructedParticle>`.
 
 </td>
 </tr>
@@ -241,7 +259,7 @@ In this case there is a conceptual difference that requires to switch approaches
 a bit. The example below assumes that you are looping over all vertices to
 figure out the associated `ReconstructedParticle`. The main difference in this
 case is that in EDM4hep the iteration does not go over a `Vertex` collection,
-but rather a `RecoParticleVertexLink` collection.
+but rather a `VertexRecoParticleLink` collection.
 
 <table>
 <tr>
