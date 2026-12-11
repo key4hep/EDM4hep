@@ -38,6 +38,11 @@ A generic event data model for future HEP collider experiments.
 | [CaloHitMCParticleLink](https://github.com/key4hep/EDM4hep/blob/main/edm4hep.yaml#L725) | [ClusterMCParticleLink](https://github.com/key4hep/EDM4hep/blob/main/edm4hep.yaml#L731) | [TrackMCParticleLink](https://github.com/key4hep/EDM4hep/blob/main/edm4hep.yaml#L737)   |
 | [VertexRecoParticleLink](https://github.com/key4hep/EDM4hep/blob/main/edm4hep.yaml#L755) | | |
 
+Each link connects a *From* and a *To* object and also stores a `float` weight
+(`getWeight()` / `setWeight()`, defaulting to `1.0`). Links are provided by
+podio; see the [podio documentation on links](https://aidasoft.github.io/podio/master/links.html)
+for how to create and navigate them.
+
 **Generator related (meta-)data**
 
 | | | |
