@@ -82,6 +82,20 @@ install(TARGETS ${EDM4HEP_INSTALL_LIBS}
   FILE_SET headers DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
   COMPONENT dev)
 
+if(TARGET edm4hepModules)
+  target_compile_features(edm4hepModules PUBLIC cxx_std_${CMAKE_CXX_STANDARD})
+  install(TARGETS edm4hepModules
+    EXPORT EDM4HEPModulesTargets
+    RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT bin
+    LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}" COMPONENT shlib
+    FILE_SET CXX_MODULES DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/edm4hep/modules" COMPONENT dev)
+  # Separate export so that consumers with CMake < 3.28 can still use the rest
+  install(EXPORT EDM4HEPModulesTargets
+    NAMESPACE EDM4HEP::
+    DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/EDM4HEP"
+    CXX_MODULES_DIRECTORY cxx-modules)
+endif()
+
 if(TARGET edm4hepDict)
   install(FILES
     "${PROJECT_BINARY_DIR}/edm4hep/edm4hepDictDict.rootmap"
