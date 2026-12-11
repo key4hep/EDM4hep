@@ -54,20 +54,19 @@ A generic event data model for future HEP collider experiments.
 The tests and examples in the `tests` directory show how to read, write, and use these types in your code.
 
 
-## Status
-
-This project is in a beta stage -- feedback and use of it in production is encouraged, but expect changes until a stable version is released.
-
 ## Dependencies
 
 Required:
 
+* A C++20 compiler
 * [PODIO](https://github.com/AIDASoft/podio) >= v01-07
-* [ROOT](https://github.com/root-project/root) >= v6.22/06
+* [ROOT](https://github.com/root-project/root) >= v6.28/04, built with C++20 support
+* [nlohmann_json](https://github.com/nlohmann/json) >= v3.10.5 (can be disabled with `-DEDM4HEP_WITH_JSON=OFF`, which also disables `edm4hep2json`)
 
 Optional:
 
 * Doxygen (to build code reference)
+* [Catch2](https://github.com/catchorg/Catch2) v3 (unit tests, built locally if `-DUSE_EXTERNAL_CATCH2=OFF`)
 * HepMC (integration test)
 * HepPDT (integration test)
 
@@ -90,7 +89,7 @@ The library files and dictionaries (`libedm4hep.so`, ...) must be put somewhere 
 There are python bindings for all the classes in the datamodel for working with
 the classes individually (for working with collections podio has its own
 bindings). Make sure that `<CMAKE_INSTALL_PREFIX>/lib` is in `LD_LIBRARY_PATH`,
-`<CMAKE_PREFIX_PATH>/python` is in `PYTHONPATH` and `<CMAKE_INSTALL_PREFIX>/include` is in `ROOT_INCLUDE_PATH`:
+`<CMAKE_INSTALL_PREFIX>/lib/pythonX.Y/site-packages` (or `lib64`) is in `PYTHONPATH` and `<CMAKE_INSTALL_PREFIX>/include` is in `ROOT_INCLUDE_PATH`:
 ```python
 import edm4hep
 particle = edm4hep.MCParticle() # default initialized particle
@@ -110,7 +109,7 @@ In an interactive session (with `python` or `ipython`, for example) it's
 possible to see all the classes by typing `edm4hep.` and then pressing TAB.
 
 ## Dumping to JSON
-The `edm4hep2json` tool can be used to dump the contents of an EMD4hep file in
+The `edm4hep2json` tool can be used to dump the contents of an EDM4hep file in
 JSON format. E.g.
 
 ```bash
