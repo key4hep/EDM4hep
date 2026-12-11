@@ -1,5 +1,5 @@
 ---
-schema_version: 7
+schema_version: 8
 options:
   getSyntax: True
   exposePODMembers: False
@@ -589,7 +589,7 @@ datatypes:
     Members:
       - uint32_t            type          // flagword that defines the type of the vertex, see reserved bits for more information
       - float               chi2          // chi-squared of the vertex fit
-      - int32_t             ndf           // number of degrees of freedom of the vertex fit
+      - float               ndf           // number of degrees of freedom of the vertex fit
       - edm4hep::Vector3f   position [mm]     //  position of the vertex
       - edm4hep::CovMatrix3f covMatrix [mm^2]  // covariance matrix of the position
       - int32_t                 algorithmType // type code for the algorithm that has been used to create the vertex
