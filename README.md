@@ -40,7 +40,7 @@ A generic event data model for future HEP collider experiments.
 
 Each link connects a *From* and a *To* object and also stores a `float` weight
 (`getWeight()` / `setWeight()`, defaulting to `1.0`). Links are provided by
-podio; see the [podio documentation on links](https://github.com/AIDASoft/podio/blob/master/doc/links.md)
+podio; see the [podio documentation on links](https://aidasoft.github.io/podio/master/links.html)
 for how to create and navigate them.
 
 **Generator related (meta-)data**
