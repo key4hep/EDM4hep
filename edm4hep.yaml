@@ -222,10 +222,9 @@ components:
           ///
           /// @note This assumes a solenoidal field
           edm4hep::Vector3f getMomentum(double Bz) const {
-            // pT [GeV] = gevPerTeslaMm * Bz [T] * R [mm] = gevPerTeslaMm * Bz [T] / |omega| [1/mm]
-            constexpr double gevPerTeslaMm = 2.998e-4;
-            const float pt = gevPerTeslaMm * Bz / std::abs(omega);
-            return {pt * std::cos(phi), pt * std::sin(phi), pt * tanLambda};
+            // pT [GeV] = fieldToCurvature * Bz [T] * R [mm] = fieldToCurvature * Bz [T] / |omega| [1/mm]
+            const double pt = edm4hep::constants::fieldToCurvature * Bz / std::abs(omega);
+            return {float(pt * std::cos(phi)), float(pt * std::sin(phi)), float(pt * tanLambda)};
           }
 
     edm4hep::Quantity:

@@ -84,7 +84,7 @@ def test_track_state_get_momentum():
     and the (solenoidal) magnetic field along z"""
     bz = 2.0  # T
     omega = 1e-3  # 1 / mm, i.e. a radius of 1 m
-    expected_pt = 2.998e-4 * bz / omega
+    expected_pt = edm4hep.constants.fieldToCurvature * bz / omega
 
     trackState = edm4hep.TrackState()
     trackState.omega = omega
