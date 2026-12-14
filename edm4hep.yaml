@@ -222,8 +222,9 @@ components:
           ///
           /// @note This assumes a solenoidal field
           edm4hep::Vector3f getMomentum(double Bz) const {
-            // pT [GeV] = fieldToCurvature * Bz [T] * R [mm] = fieldToCurvature * Bz [T] / |omega| [1/mm]
-            const double pt = edm4hep::constants::fieldToCurvature * Bz / std::abs(omega);
+            // pT [GeV] = fieldToCurvature * |Bz| [T] * R [mm] = fieldToCurvature * |Bz| [T] / |omega| [1/mm]
+            // The direction is fully determined by phi and tanLambda, so the field polarity doesn't matter
+            const double pt = edm4hep::constants::fieldToCurvature * std::abs(Bz) / std::abs(omega);
             return {float(pt * std::cos(phi)), float(pt * std::sin(phi)), float(pt * tanLambda)};
           }
 

@@ -100,3 +100,6 @@ def test_track_state_get_momentum():
     # The sign of omega (i.e. the charge) does not affect the momentum
     trackState.omega = -omega
     assert trackState.getMomentum(bz) == mom
+
+    # Neither does the polarity of the field
+    assert trackState.getMomentum(-bz) == mom

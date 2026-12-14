@@ -146,6 +146,18 @@ TEST_CASE("TrackState::getMomentum") {
     REQUIRE(posMom.z == Catch::Approx(negMom.z));
   }
 
+  SECTION("field polarity does not affect the momentum") {
+    const auto state = edm4hep::TrackState{.phi = 0.3f, .omega = omega, .tanLambda = 1.f};
+    const auto posFieldMom = state.getMomentum(Bz);
+    const auto negFieldMom = state.getMomentum(-Bz);
+    REQUIRE(posFieldMom.x == Catch::Approx(negFieldMom.x));
+    REQUIRE(posFieldMom.y == Catch::Approx(negFieldMom.y));
+    REQUIRE(posFieldMom.z == Catch::Approx(negFieldMom.z));
+    REQUIRE(posFieldMom.x > 0);
+    REQUIRE(posFieldMom.y > 0);
+    REQUIRE(posFieldMom.z > 0);
+  }
+
   SECTION("momentum scales linearly with the field and inversely with omega") {
     const auto state = edm4hep::TrackState{.phi = 0.f, .omega = omega, .tanLambda = 0.f};
     const auto halfCurvState = edm4hep::TrackState{.phi = 0.f, .omega = omega / 2.f, .tanLambda = 0.f};
