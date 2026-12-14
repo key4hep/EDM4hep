@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Tests for the extra code that is injected via the ExtraCode YAML directives"""
 
+import math
+
 import pytest
 
 import edm4hep
@@ -103,3 +105,12 @@ def test_track_state_get_momentum():
 
     # Neither does the polarity of the field
     assert trackState.getMomentum(-bz) == mom
+
+    # The momentum is undefined (NaN) for vanishing curvature or field
+    def is_nan(vec):
+        return all(math.isnan(v) for v in (vec.x, vec.y, vec.z))
+
+    assert is_nan(trackState.getMomentum(0.0))
+    trackState.omega = 0.0
+    assert is_nan(trackState.getMomentum(bz))
+    assert is_nan(edm4hep.TrackState().getMomentum(bz))

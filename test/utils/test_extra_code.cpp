@@ -158,6 +158,22 @@ TEST_CASE("TrackState::getMomentum") {
     REQUIRE(posFieldMom.z > 0);
   }
 
+  SECTION("momentum is NaN if it is undefined") {
+    const auto checkNaN = [](const edm4hep::Vector3f& mom) {
+      REQUIRE(std::isnan(mom.x));
+      REQUIRE(std::isnan(mom.y));
+      REQUIRE(std::isnan(mom.z));
+    };
+
+    const auto straightState = edm4hep::TrackState{.phi = 0.3f, .omega = 0.f, .tanLambda = 1.f};
+    checkNaN(straightState.getMomentum(Bz));
+    checkNaN(straightState.getMomentum(0.));
+    checkNaN(edm4hep::TrackState{}.getMomentum(Bz));
+
+    const auto state = edm4hep::TrackState{.phi = 0.3f, .omega = omega, .tanLambda = 1.f};
+    checkNaN(state.getMomentum(0.));
+  }
+
   SECTION("momentum scales linearly with the field and inversely with omega") {
     const auto state = edm4hep::TrackState{.phi = 0.f, .omega = omega, .tanLambda = 0.f};
     const auto halfCurvState = edm4hep::TrackState{.phi = 0.f, .omega = omega / 2.f, .tanLambda = 0.f};
