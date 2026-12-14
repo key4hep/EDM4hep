@@ -232,9 +232,9 @@ components:
               constexpr auto nan = std::numeric_limits<float>::quiet_NaN();
               return {nan, nan, nan};
             }
-            // pT [GeV] = fieldToCurvature * |Bz| [T] * R [mm] = fieldToCurvature * |Bz| [T] / |omega| [1/mm]
+            // pT [GeV] = 2.99792458e-4 * |Bz| [T] * R [mm] = 2.99792458e-4 * |Bz| [T] / |omega| [1/mm]
             // The direction is fully determined by phi and tanLambda, so the field polarity doesn't matter
-            const double pt = edm4hep::constants::fieldToCurvature * std::abs(Bz) / std::abs(omega);
+            const double pt = 2.99792458e-4 * std::abs(Bz) / std::abs(omega);
             return {float(pt * std::cos(phi)), float(pt * std::sin(phi)), float(pt * tanLambda)};
           }
 

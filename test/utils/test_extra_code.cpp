@@ -1,5 +1,4 @@
 #include "edm4hep/CaloHitContributionCollection.h"
-#include "edm4hep/Constants.h"
 #include "edm4hep/MutableSimCalorimeterHit.h"
 #include "edm4hep/MutableTrack.h"
 #include "edm4hep/SimCalorimeterHit.h"
@@ -111,7 +110,7 @@ TEST_CASE("TrackState::getMomentum") {
   // A track with a radius of 1 m in a 2 T field has a pT of ~0.6 GeV
   constexpr double Bz = 2.0;
   constexpr float omega = 1e-3f; // 1 / mm
-  constexpr double expectedPt = edm4hep::constants::fieldToCurvature * Bz / omega;
+  constexpr double expectedPt = 2.99792458e-4 * Bz / omega;
 
   SECTION("momentum points along x for phi = 0 and tanLambda = 0") {
     const auto state = edm4hep::TrackState{.phi = 0.f, .omega = omega, .tanLambda = 0.f};
