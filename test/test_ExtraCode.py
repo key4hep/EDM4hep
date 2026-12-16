@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Tests for the extra code that is injected via the ExtraCode YAML directives"""
 
+import math
+
 import pytest
 
 import edm4hep
@@ -77,3 +79,38 @@ def test_cov_matrix_sequence():
     assert len(edm4hep.CovMatrix2f()) == 3
     assert len(edm4hep.CovMatrix4f()) == 10
     assert len(edm4hep.CovMatrix6f()) == 21
+
+
+def test_track_state_get_momentum():
+    """TrackState::getMomentum computes the momentum from the track parameters
+    and the (solenoidal) magnetic field along z"""
+    bz = 2.0  # T
+    omega = 1e-3  # 1 / mm, i.e. a radius of 1 m
+    expected_pt = 2.99792458e-4 * bz / omega
+
+    trackState = edm4hep.TrackState()
+    trackState.omega = omega
+    trackState.phi = 0.7
+    trackState.tanLambda = 2.0
+
+    mom = trackState.getMomentum(bz)
+    utils = edm4hep.utils
+    assert utils.magnitudeTransverse(mom) == pytest.approx(expected_pt, rel=1e-6)
+    assert utils.magnitudeLongitudinal(mom) == pytest.approx(2 * expected_pt, rel=1e-6)
+    assert utils.angleAzimuthal(mom) == pytest.approx(trackState.phi, rel=1e-6)
+
+    # The sign of omega (i.e. the charge) does not affect the momentum
+    trackState.omega = -omega
+    assert trackState.getMomentum(bz) == mom
+
+    # Neither does the polarity of the field
+    assert trackState.getMomentum(-bz) == mom
+
+    # The momentum is undefined (NaN) for vanishing curvature or field
+    def is_nan(vec):
+        return all(math.isnan(v) for v in (vec.x, vec.y, vec.z))
+
+    assert is_nan(trackState.getMomentum(0.0))
+    trackState.omega = 0.0
+    assert is_nan(trackState.getMomentum(bz))
+    assert is_nan(edm4hep.TrackState().getMomentum(bz))

@@ -22,6 +22,7 @@
 #include <cstdint>
 
 namespace edm4hep {
+
 /// @namespace edm4hep::labels
 /// @brief Namespace that contains commonly used collection, parameter or
 /// configuration names

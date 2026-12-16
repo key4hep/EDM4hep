@@ -188,7 +188,10 @@ components:
         - edm4hep::Vector3f referencePoint [mm] // Reference point of the track parameters, e.g. the origin at the IP, or the position  of the first/last hits or the entry point into the calorimeter
         - edm4hep::CovMatrix6f covMatrix // covariance matrix of the track parameters.
       ExtraCode:
-        includes: "#include <edm4hep/Constants.h>"
+        includes: |
+          #include <edm4hep/Constants.h>
+          #include <cmath>
+          #include <limits>
         declaration: |
           /// The predefined locations at which a TrackState can be defined
           ///
@@ -216,6 +219,24 @@ components:
           /// Set the covariance matrix value for the two passed parameters
           constexpr void setCovMatrix(float value, edm4hep::TrackParams parI, edm4hep::TrackParams parJ) { covMatrix.setValue(value, parI, parJ); }
 
+          /// Get the momentum in GeV at this track state for the solenoidal field
+          /// component Bz in T (along z)
+          ///
+          /// The momentum is undefined if either omega or Bz are zero, in which
+          /// case all components of the returned momentum are NaN.
+          ///
+          /// @note This assumes a solenoidal field and that the particle has a
+          ///       charge magnitude of one (in units of the elementary charge).
+          edm4hep::Vector3f getMomentum(double Bz) const {
+            if (omega == 0.f || Bz == 0.) {
+              constexpr auto nan = std::numeric_limits<float>::quiet_NaN();
+              return {nan, nan, nan};
+            }
+            // pT [GeV] = 2.99792458e-4 * |Bz| [T] * R [mm] = 2.99792458e-4 * |Bz| [T] / |omega| [1/mm]
+            // The direction is fully determined by phi and tanLambda, so the field polarity doesn't matter
+            const double pt = 2.99792458e-4 * std::abs(Bz) / std::abs(omega);
+            return {float(pt * std::cos(phi)), float(pt * std::sin(phi)), float(pt * tanLambda)};
+          }
 
     edm4hep::Quantity:
       Members:
