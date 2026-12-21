@@ -92,5 +92,14 @@ output_content = unescape_xml_output(ET.tostring(gen_tree, encoding="unicode"))
 all_cdata = gen_cdata + manual_cdata
 output_content = restore_cdata_sections(output_content, all_cdata)
 
+# Only write the file if the content changes, otherwise the dictionary is
+# regenerated every time CMake runs
+try:
+    with open(output_file, "r", encoding="utf-8") as f:
+        if f.read() == output_content:
+            sys.exit(0)
+except FileNotFoundError:
+    pass
+
 with open(output_file, "w", encoding="utf-8") as f:
     f.write(output_content)
