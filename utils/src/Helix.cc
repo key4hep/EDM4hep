@@ -149,8 +149,10 @@ std::optional<double> Helix::lengthToRadius(double radius) const {
   if (!std::isfinite(radius) || radius < 0.) {
     throw std::invalid_argument("Helix: radius must be finite and non-negative");
   }
-  const double along = m_position.x * std::cos(m_phi) + m_position.y * std::sin(m_phi);
-  const double normal = m_position.y * std::cos(m_phi) - m_position.x * std::sin(m_phi);
+  const double ux = m_momentum.x / m_pt;
+  const double uy = m_momentum.y / m_pt;
+  const double along = m_position.x * ux + m_position.y * uy;
+  const double normal = m_position.y * ux - m_position.x * uy;
   const double positionSquared = m_position.x * m_position.x + m_position.y * m_position.y;
   const double radiusSquared = radius * radius;
   const double excess = positionSquared - radiusSquared;
@@ -159,8 +161,14 @@ std::optional<double> Helix::lengthToRadius(double radius) const {
   }
   const double curvatureNormal = m_omega * normal;
   const double curvatureExcess = 0.25 * m_omega * m_omega * excess;
-  return firstCrossing(1. - curvatureNormal + curvatureExcess,
-                       1. + std::abs(curvatureNormal) + std::abs(curvatureExcess), along, excess);
+  // The discriminant is radius^2 - offset^2. Evaluate it in this form since the
+  // squared distance to the axis would hide the radius when starting far away.
+  const double offset = std::abs(normal - 0.5 * m_omega * excess);
+  const double offsetScale = std::abs(m_position.y * ux) + std::abs(m_position.x * uy) +
+                             0.5 * std::abs(m_omega) * (positionSquared + radiusSquared);
+  return firstCrossing(
+      1. - curvatureNormal + curvatureExcess, 1. + std::abs(curvatureNormal) + std::abs(curvatureExcess), along, excess,
+      (radius - offset) * (radius + offset), roundingTolerance * (radius + offsetScale) * (radius + offset));
 }
 
 std::optional<double> Helix::lengthToPlane(const edm4hep::Vector3d& point, const edm4hep::Vector3d& normal) const {
@@ -170,40 +178,42 @@ std::optional<double> Helix::lengthToPlane(const edm4hep::Vector3d& point, const
   }
   const double nx = normal.x / normalLength;
   const double ny = normal.y / normalLength;
-  const double positionDistance = nx * m_position.x + ny * m_position.y;
-  const double planeDistance = nx * point.x + ny * point.y;
-  const double distance = positionDistance - planeDistance;
-  if (std::abs(distance) <= roundingTolerance * (std::abs(positionDistance) + std::abs(planeDistance))) {
+  const double distance = nx * (m_position.x - point.x) + ny * (m_position.y - point.y);
+  const double distanceScale = std::abs(nx) * (std::abs(m_position.x) + std::abs(point.x)) +
+                               std::abs(ny) * (std::abs(m_position.y) + std::abs(point.y));
+  if (std::abs(distance) <= roundingTolerance * distanceScale) {
     return 0.;
   }
   // Components of the unit normal along the direction of motion and to its left.
-  // Use the momentum components so that a plane parallel to the motion gives
-  // exactly zero, which cos and sin of the azimuth do not guarantee.
+  // A plane parallel to the motion must give exactly zero along it, otherwise
+  // rounding creates a far crossing.
   const double ux = m_momentum.x / m_pt;
   const double uy = m_momentum.y / m_pt;
-  const double along = nx * ux + ny * uy;
+  double along = nx * ux + ny * uy;
+  if (std::abs(along) <= roundingTolerance * (std::abs(nx * ux) + std::abs(ny * uy))) {
+    along = 0.;
+  }
   const double left = ny * ux - nx * uy;
   const double curvatureDistance = 0.25 * m_omega * m_omega * distance;
   const double curvatureLeft = 0.5 * m_omega * left;
-  return firstCrossing(curvatureDistance - curvatureLeft, std::abs(curvatureDistance) + std::abs(curvatureLeft),
-                       0.5 * along, distance);
+  const double quadratic = curvatureDistance - curvatureLeft;
+  const double quadraticScale = std::abs(curvatureDistance) + std::abs(curvatureLeft);
+  const double halfLinear = 0.5 * along;
+  return firstCrossing(quadratic, quadraticScale, halfLinear, distance, halfLinear * halfLinear - quadratic * distance,
+                       roundingTolerance * (halfLinear * halfLinear + 2. * quadraticScale * std::abs(distance)));
 }
 
-std::optional<double> Helix::firstCrossing(double quadratic, double quadraticScale, double halfLinear,
-                                           double constant) const {
+std::optional<double> Helix::firstCrossing(double quadratic, double quadraticScale, double halfLinear, double constant,
+                                           double discriminant, double discriminantTolerance) const {
   // With the turning angle t = omega * path and q = 2 tan(t / 2) / omega, the
   // crossing conditions are quadratics in q whose coefficients stay bounded as
   // omega -> 0, where they reduce to the straight-line equation and q to the path.
-  const double quadraticTolerance = roundingTolerance * quadraticScale;
   // A zero leading coefficient represents a crossing at half a turn, which
   // lies at infinity in q. Retain that root even when cancellation rounds the
   // coefficient slightly away from zero.
-  if (std::abs(quadratic) <= quadraticTolerance) {
+  if (std::abs(quadratic) <= roundingTolerance * quadraticScale) {
     quadratic = 0.;
   }
-  double discriminant = halfLinear * halfLinear - quadratic * constant;
-  const double discriminantTolerance = roundingTolerance * (halfLinear * halfLinear + std::abs(quadratic * constant)) +
-                                       quadraticTolerance * std::abs(constant);
   if (discriminant < -discriminantTolerance) {
     return std::nullopt;
   }

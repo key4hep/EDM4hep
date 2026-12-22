@@ -123,8 +123,9 @@ private:
 
   /// Smallest non-negative path solving quadratic * q^2 + 2 * halfLinear * q + constant = 0,
   /// where q = 2 tan(omega * path / 2) / omega. quadraticScale bounds the terms summed into quadratic.
-  std::optional<double> firstCrossing(double quadratic, double quadraticScale, double halfLinear,
-                                      double constant) const;
+  /// The caller provides discriminant = halfLinear^2 - quadratic * constant in a form without large cancellations.
+  std::optional<double> firstCrossing(double quadratic, double quadraticScale, double halfLinear, double constant,
+                                      double discriminant, double discriminantTolerance) const;
 
   edm4hep::Vector3d m_position{};
   edm4hep::Vector3d m_momentum{};

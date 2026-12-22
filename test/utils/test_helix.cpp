@@ -357,6 +357,60 @@ TEST_CASE("Helix reaches planes parallel to z", "[helix]") {
   REQUIRE_THROWS_AS(line.lengthToPlane({std::nan(""), 0., 0.}, {1., 0., 0.}), std::invalid_argument);
 }
 
+TEST_CASE("Helix plane crossings are robust for rotated planes", "[helix]") {
+  // The terms of the dot products cancel only up to rounding.
+  for (double scale : {1., 7., 0.1, -1., -7., -0.1}) {
+    CAPTURE(scale);
+    const edm4hep::Vector3d normal{-3. * scale, scale, 0.};
+    for (double charge : {0., 1.}) {
+      CAPTURE(charge);
+      // Starting on the plane.
+      REQUIRE(Helix({100., 300., 0.}, {-1., 0., 0.}, charge, 2.).lengthToPlane({0., 0., 0.}, normal).value() == 0.);
+      REQUIRE(Helix({1., 3., 0.}, {1., 0., 0.}, charge, 2.).lengthToPlane({0., 0., 0.}, normal).value() == 0.);
+    }
+    // Moving parallel to the plane.
+    for (double direction : {-1., 1.}) {
+      const Helix parallel({0., 0., 0.}, {direction, 3. * direction, 0.}, 0., 2.);
+      REQUIRE_FALSE(parallel.lengthToPlane({1., 0., 0.}, normal).has_value());
+      REQUIRE_FALSE(parallel.lengthToPlane({-1., 0., 0.}, normal).has_value());
+    }
+    // A small but resolvable angle to the plane still gives a crossing.
+    const Helix almostParallel({0., 0., 0.}, {1. + 1.e-9, 3., 0.}, 0., 2.);
+    REQUIRE(almostParallel.lengthToPlane({1., 0., 0.}, normal).value() == Approx(std::sqrt(10.) * 1.e9).epsilon(1.e-6));
+  }
+}
+
+TEST_CASE("Helix crossings with small cylinders far from the start", "[helix]") {
+  const Helix line({-1000., 3.e-5, 0.}, {1., 0., 0.}, 0., 2.);
+  for (double radius : {0., 1.e-5, 2.9e-5}) {
+    CAPTURE(radius);
+    REQUIRE_FALSE(line.lengthToRadius(radius).has_value());
+  }
+  REQUIRE(line.lengthToRadius(3.e-5).value() == Approx(1000.));
+  REQUIRE(line.lengthToRadius(5.e-5).value() == Approx(1000. - 4.e-5).epsilon(1.e-12));
+  REQUIRE(Helix({-1000., 0., 0.}, {1., 0., 0.}, 0., 2.).lengthToRadius(0.).value() == Approx(1000.));
+
+  for (double omega : {-1.e-3, 1.e-3}) {
+    for (double phi : {0., 0.7, -2.5}) {
+      for (double d0 : {-3.e-5, 3.e-5}) {
+        const auto pca = Helix::fromCanonical({.phi0 = phi, .d0 = d0, .omega = omega, .bField = 2.});
+        // The last start is half a turn before the closest approach.
+        for (double path : {500., 1000., pi / std::abs(omega)}) {
+          CAPTURE(omega, phi, d0, path);
+          const Helix start(pca.positionAt(-path), pca.momentumAt(-path), pca.getCharge(), 2.);
+          REQUIRE_FALSE(start.lengthToRadius(0.).has_value());
+          REQUIRE_FALSE(start.lengthToRadius(1.e-5).has_value());
+          const auto crossing = start.lengthToRadius(1.e-3);
+          REQUIRE(crossing.has_value());
+          REQUIRE(*crossing == Approx(path).margin(2.e-3));
+          const auto position = start.positionAt(*crossing);
+          REQUIRE(std::hypot(position.x, position.y) == Approx(1.e-3).margin(1.e-6));
+        }
+      }
+    }
+  }
+}
+
 TEST_CASE("Helix cylinder crossings for degenerate geometries", "[helix]") {
   for (double field : {-2., 2.}) {
     CAPTURE(field);
