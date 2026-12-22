@@ -88,7 +88,7 @@ jobs:
             -DUSE_EXTERNAL_CATCH2=OFF \
             -G Ninja -B build
           cmake --build build -- -k0
-          ctest --test-dir build --output-on-failure
+          ctest --test-dir build -j $(nproc) --output-on-failure
           cmake --build build --target install
           echo "::endgroup::"
           echo "::group::Test downstream usage"
