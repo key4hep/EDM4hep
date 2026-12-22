@@ -65,7 +65,7 @@ Required:
 
 * A C++23 compiler and standard library with `std::ranges::to` (e.g. GCC 15 or newer)
 * [PODIO](https://github.com/AIDASoft/podio) >= v01-07
-* [ROOT](https://github.com/root-project/root) >= v6.28/04, built with C++23 support
+* [ROOT](https://github.com/root-project/root) >= v6.36/00, built with C++23 support
 * [nlohmann_json](https://github.com/nlohmann/json) >= v3.10.5 (can be disabled with `-DEDM4HEP_WITH_JSON=OFF`, which also disables `edm4hep2json`)
 
 Optional:
